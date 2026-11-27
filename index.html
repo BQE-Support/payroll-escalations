@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233454D1'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='Arial'%3EP%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+<script src="bqe-board.js"></script>
+<title>Payroll Escalations</title>
+<style>
+  :root {
+    --bg: #F5F6F9;
+    --surface: #FFFFFF;
+    --surface-alt: #ECEFF5;
+    --border: #DDE1EA;
+    --ink: #16213E;
+    --ink-2: #47517A;
+    --ink-3: #8890AC;
+    --accent: #3454D1;
+    --accent-soft: #E7EBFB;
+    --good: #1E8A5F;
+    --good-soft: #E4F5EC;
+    --warning: #B8801E;
+    --warning-soft: #FBF1DE;
+    --critical: #C23B3B;
+    --critical-soft: #FBE7E4;
+    --seg-main: #3454D1;
+    --seg-premium: #1E8A8A;
+    --seg-low: #7A4FA0;
+    --shadow: 0 1px 2px rgba(22,33,62,0.06), 0 6px 16px rgba(22,33,62,0.06);
+    --serif: Georgia, "Iowan Old Style", "Source Serif 4", "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0C1220; --surface: #131A2B; --surface-alt: #1B2438; --border: #29334A;
+      --ink: #E9ECF6; --ink-2: #B0B7D1; --ink-3: #7C86A3;
+      --accent: #7C93F5; --accent-soft: #1E2748;
+      --good: #4FC090; --good-soft: #123024;
+      --warning: #E3AC49; --warning-soft: #34240A;
+      --critical: #E2685A; --critical-soft: #38201B;
+      --seg-main: #7C93F5; --seg-premium: #4FBEBE; --seg-low: #B98CDB;
+      --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 6px 20px rgba(0,0,0,0.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0C1220; --surface: #131A2B; --surface-alt: #1B2438; --border: #29334A;
+    --ink: #E9ECF6; --ink-2: #B0B7D1; --ink-3: #7C86A3;
+    --accent: #7C93F5; --accent-soft: #1E2748;
+    --good: #4FC090; --good-soft: #123024;
+    --warning: #E3AC49; --warning-soft: #34240A;
+    --critical: #E2685A; --critical-soft: #38201B;
+    --seg-main: #7C93F5; --seg-premium: #4FBEBE; --seg-low: #B98CDB;
+    --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 6px 20px rgba(0,0,0,0.3);
+  }
+  :root[data-theme="light"] {
+    --bg: #F5F6F9; --surface: #FFFFFF; --surface-alt: #ECEFF5; --border: #DDE1EA;
+    --ink: #16213E; --ink-2: #47517A; --ink-3: #8890AC;
+    --accent: #3454D1; --accent-soft: #E7EBFB;
+    --good: #1E8A5F; --good-soft: #E4F5EC;
+    --warning: #B8801E; --warning-soft: #FBF1DE;
+    --critical: #C23B3B; --critical-soft: #FBE7E4;
+    --seg-main: #3454D1; --seg-premium: #1E8A8A; --seg-low: #7A4FA0;
+    --shadow: 0 1px 2px rgba(22,33,62,0.06), 0 6px 16px rgba(22,33,62,0.06);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); }
+  .dash { font-family: var(--sans); background: var(--bg); color: var(--ink); min-height: 100%; padding: 32px 20px 80px; }
+  .wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+  .masthead { display: flex; flex-direction: column; gap: 6px; }
+  .eyebrow { font: 600 11px/1 var(--sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+  h1 { font: 400 34px/1.15 var(--serif); margin: 2px 0 0; color: var(--ink); text-wrap: balance; }
+  .scope-line { font-size: 14px; color: var(--ink-2); margin-top: 2px; }
+  .scope-line b { color: var(--ink); font-weight: 600; }
+  .snapshot-tag {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+    font-size: 12px; color: var(--ink-3); border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px 4px 8px; width: fit-content;
+  }
+  .snapshot-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warning); flex: none; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 4px;
+    cursor: pointer; text-align: left; font-family: var(--sans); width: 100%; margin: 0;
+    appearance: none; -webkit-appearance: none; color: inherit;
+  }
+  .kpi:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+  .kpi:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .kpi.critical { border-color: color-mix(in srgb, var(--critical) 35%, var(--border)); }
+  .kpi.active { border-color: var(--accent); background: var(--accent-soft); }
+  .kpi-label { font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  .kpi-value { font: 400 26px/1.1 var(--serif); font-variant-numeric: tabular-nums; }
+  .kpi-value.crit { color: var(--critical); }
+  .kpi-sub { font-size: 12px; color: var(--ink-2); }
+
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .section-title { font: 400 19px/1.2 var(--serif); margin: 0; }
+  .section-note { font-size: 12.5px; color: var(--ink-3); }
+  .hero-title { font: 400 24px/1.2 var(--serif); margin: 0; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; box-shadow: var(--shadow); }
+  .bar-row { display: grid; grid-template-columns: 190px 1fr 150px; align-items: center; gap: 14px; padding: 9px 0; cursor: default; }
+  .bar-row + .bar-row { border-top: 1px solid var(--border); }
+  .bar-row.clickable { cursor: pointer; }
+  .bar-row.clickable:hover .bar-label { color: var(--accent); }
+  .bar-label { font-size: 13.5px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .bar-track { position: relative; height: 10px; background: var(--surface-alt); border-radius: 6px; overflow: hidden; }
+  .bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+  .bar-figs { text-align: right; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar-figs b { color: var(--ink); font-size: 14px; }
+  .bar-chevron { display: inline-block; width: 9px; flex: none; color: var(--ink-3); font-size: 10px; transition: transform 0.15s ease; }
+  .bar-chevron.open { transform: rotate(90deg); }
+
+  .tier-drilldown { padding: 4px 0 14px 26px; }
+  table.assignee-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .assignee-table th { text-align: left; font-size: 10.5px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .assignee-table th.num, .assignee-table td.num { text-align: right; }
+  .assignee-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--ink-2); }
+  .assignee-table tr:last-child td { border-bottom: none; }
+  .assignee-table td.name { color: var(--ink); font-weight: 600; }
+  .assignee-table tr.assignee-row.clickable { cursor: pointer; }
+  .assignee-table tr.assignee-row.clickable:hover td.name { color: var(--accent); }
+  tr.assignee-drill-row td { background: var(--surface-alt); padding: 0; border-bottom: 1px solid var(--border); }
+  .assignee-drilldown { padding: 6px 14px 14px 30px; display: flex; flex-direction: column; gap: 2px; }
+  .ticket-item { padding: 8px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .ticket-item:first-child { border-top: none; padding-top: 4px; }
+  .ticket-item-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ticket-item-head a { color: var(--accent); font-weight: 700; text-decoration: none; }
+  .ticket-item-head a:hover { text-decoration: underline; }
+  .ticket-item-days { color: var(--ink-3); font-size: 11.5px; margin-left: auto; white-space: nowrap; }
+  .ticket-item-summary { color: var(--ink); margin-top: 2px; }
+  .ticket-item-meta { color: var(--ink-2); font-size: 11.5px; margin-top: 2px; }
+  .ticket-item.reviewed { opacity: 0.55; }
+  .ticket-item.reviewed .ticket-item-summary { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+  .ticket-item-review { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+  .review-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); cursor: pointer; user-select: none; }
+  .review-toggle input { cursor: pointer; }
+  .review-note-input {
+    flex: 1; min-width: 140px; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; font-family: var(--sans);
+  }
+  table tbody tr.reviewed { opacity: 0.55; }
+  table tbody tr.reviewed .ticket-summary { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+  .table-note-input {
+    width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    border-radius: 6px; padding: 3px 7px; font-size: 12px; font-family: var(--sans);
+  }
+
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .search {
+    flex: 1 1 220px; min-width: 180px; border: 1px solid var(--border); background: var(--surface);
+    border-radius: 8px; padding: 8px 12px; font-size: 13.5px; color: var(--ink); font-family: var(--sans);
+  }
+  .search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pill-toggle {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink-2);
+    border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    font-family: var(--sans);
+  }
+  .pill-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .pill-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  select.pill-toggle { appearance: none; -webkit-appearance: none; }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 880px; }
+  thead th {
+    position: sticky; top: 0; background: var(--surface-alt); text-align: left;
+    font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3);
+    font-weight: 700; padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+    white-space: nowrap; user-select: none;
+  }
+  thead th.num, td.num { text-align: right; }
+  thead th:hover { color: var(--ink); }
+  thead th .arrow { opacity: 0.4; font-size: 10px; margin-left: 3px; }
+  thead th.sorted .arrow { opacity: 1; color: var(--accent); }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--ink); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-alt); }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .chip.chip-premium { background: color-mix(in srgb, var(--seg-premium) 16%, transparent); color: var(--seg-premium); }
+  .chip.chip-higharr { background: var(--accent-soft); color: var(--accent); }
+  .chip.chip-overdue { background: var(--critical-soft); color: var(--critical); }
+  .chip.tier-L1 { background: color-mix(in srgb, var(--seg-main) 14%, transparent); color: var(--seg-main); }
+  .chip.tier-L2 { background: color-mix(in srgb, var(--seg-premium) 16%, transparent); color: var(--seg-premium); }
+  .chip.tier-L3 { background: color-mix(in srgb, var(--seg-low) 14%, transparent); color: var(--seg-low); }
+  .chip.tier-Manager { background: var(--warning-soft); color: var(--warning); }
+  .chip.tier-Other { background: var(--surface-alt); color: var(--ink-3); }
+  .chip.tier-Unassigned { background: var(--critical-soft); color: var(--critical); }
+  .ticket-key a { color: var(--accent); text-decoration: none; font-weight: 700; }
+  .ticket-key a:hover { text-decoration: underline; }
+  .ticket-summary { max-width: 320px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .company-cell { max-width: 220px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--ink-3); font-size: 13.5px; }
+  .panel-empty { font-size: 12.5px; color: var(--ink-3); padding: 8px 0; }
+  .arr-cell.arr-high { color: var(--accent); font-weight: 700; }
+  .prem-cell.prem-yes { color: var(--seg-premium); font-weight: 600; }
+  .prem-cell.prem-no { color: var(--ink-3); }
+
+  .suggestion-item { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); }
+  .suggestion-item:first-child { border-top: none; padding-top: 2px; }
+  .suggestion-check {
+    flex: none; width: 20px; height: 20px; border: 1.5px solid var(--border); border-radius: 5px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; margin-top: 1px;
+    background: var(--surface); color: transparent; font-size: 13px; font-weight: 700;
+  }
+  .suggestion-check:hover { border-color: var(--accent); }
+  .suggestion-check.done { background: var(--good); border-color: var(--good); color: #fff; }
+  .suggestion-body { flex: 1; min-width: 0; }
+  .suggestion-text { font-size: 13.5px; color: var(--ink); line-height: 1.5; }
+  .suggestion-text b { font-weight: 700; }
+  .suggestion-meta { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+  .suggestion-restore {
+    flex: none; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2);
+    border-radius: 999px; padding: 4px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: var(--sans);
+  }
+
+  .trend-legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink-2); margin-bottom: 10px; }
+  .trend-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .trend-svg-wrap { width: 100%; overflow-x: auto; }
+  .trend-svg { width: 100%; min-width: 560px; height: auto; display: block; }
+  .trend-axis-label { font: 500 10.5px var(--sans); fill: var(--ink-3); }
+  .trend-gridline { stroke: var(--border); stroke-width: 1; }
+
+  .breakdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .breakdown-grid { grid-template-columns: 1fr; } }
+
+  details.panel summary {
+    cursor: pointer; font: 400 15px/1.2 var(--serif); list-style: none; display: flex;
+    align-items: center; justify-content: space-between;
+  }
+  details.panel summary::-webkit-details-marker { display: none; }
+  details.panel summary::after { content: "+"; font-family: var(--sans); font-size: 18px; color: var(--ink-3); }
+  details.panel[open] summary::after { content: "\2212"; }
+  .method-body { margin-top: 14px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+  @media (max-width: 760px) { .method-body { grid-template-columns: 1fr; } }
+  .method-body h4 { font: 700 12px var(--sans); letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
+  .method-body ul { margin: 0; padding-left: 18px; }
+  .method-body li { margin-bottom: 5px; }
+  .method-body code { background: var(--surface-alt); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .method-full { grid-column: 1 / -1; }
+  .method-lede { margin: 0; }
+
+  footer.foot { text-align: center; font-size: 11.5px; color: var(--ink-3); padding-top: 4px; }
+
+  @media (prefers-reduced-motion: no-preference) { .bar-fill { transition: width 0.5s ease; } }
+
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); }
+  .topbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); max-width: 1240px; margin: 0 auto; padding: 14px 16px 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .viewers { display: inline-flex; gap: 4px; }
+  .viewer-dot { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-alt); border: 1px solid var(--border); font-size: 10.5px; font-weight: 600; color: var(--ink-2); }
+  .viewer-dot.me { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .top-btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .top-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .signin { max-width: 440px; margin: 12vh auto 0; padding: 0 16px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .signin h1 { font-family: Georgia, "Times New Roman", serif; font-size: 30px; margin: 0; font-weight: 600; }
+  .signin p { color: var(--ink-2); margin: 0; }
+  .signin .msg { color: var(--critical); font-size: 13px; }
+  .primary-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+</style>
+
+</head>
+<body>
+<div class="topbar" id="topbar" hidden>
+  <span class="viewers" id="viewers"></span>
+  <span id="viewerName"></span>
+  <button type="button" class="top-btn" id="themeBtn">Theme</button>
+  <button type="button" class="top-btn" id="signOutBtn">Sign out</button>
+</div>
+<div class="signin" id="signin" hidden>
+  <h1>Payroll Escalations</h1>
+  <p>Open and recent Payroll tickets in the Jira Escalations project.</p>
+  <button type="button" class="primary-btn" id="signInBtn">Sign in with RingCentral</button>
+  <div class="msg" id="signinMsg"></div>
+</div>
+<div id="board" hidden>
+<div class="dash">
+  <div class="wrap">
+
+    <div class="masthead">
+      <div class="eyebrow">Support Operations &middot; Jira Escalations (ES)</div>
+      <h1>Payroll Escalations</h1>
+      <div class="scope-line">
+        <b id="scopeCount">&mdash;</b> open Jira ES ticket(s) tagged component <b>Payroll</b> &middot;
+        trailing 2-year Payroll-tagged history for trend &amp; resolution context
+      </div>
+      <div class="snapshot-tag"><span class="snapshot-dot"></span>Data snapshot &mdash; <span id="genDate">&mdash;</span>, updated daily</div>
+    </div>
+
+    <details class="panel" id="suggestionsDetails" open>
+      <summary>
+        <span class="section-title">Where to Focus</span>
+        <span class="section-note" id="suggestionsCount" style="font-family:var(--sans); font-weight:400;"></span>
+      </summary>
+      <div style="margin-top:14px;">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+          <button class="pill-toggle" id="suggestionsViewToggle" aria-pressed="false">Show completed</button>
+        </div>
+        <div id="suggestionsPanel"></div>
+      </div>
+    </details>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div id="tierSection">
+      <div class="section-head">
+        <h2 class="hero-title">Open, by support tier</h2>
+        <span class="section-note">Expand a tier to see assignees, then a ticket for its full detail</span>
+      </div>
+      <div class="panel" id="tierChart" style="margin-top:12px;"></div>
+    </div>
+
+    <details class="panel" id="ticketTableSection" open>
+      <summary>
+        <span class="section-title">Open Payroll escalation tickets</span>
+        <span class="section-note" id="tableCount"></span>
+      </summary>
+      <div style="margin-top:14px;">
+      <div class="filters" style="margin-bottom: 12px;">
+        <input class="search" id="searchBox" type="text" placeholder="Search key, summary, company, or assignee&hellip;" />
+        <button class="pill-toggle" id="overdueToggle" aria-pressed="false">Overdue only</button>
+        <button class="pill-toggle" id="p1p2Toggle" aria-pressed="false">P1 + P2 only</button>
+        <button class="pill-toggle" id="unreviewedToggle" aria-pressed="false">Not yet reviewed</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th data-key="key">Ticket<span class="arrow">&#9662;</span></th>
+              <th data-key="summary">Summary<span class="arrow">&#9662;</span></th>
+              <th data-key="company">Company<span class="arrow">&#9662;</span></th>
+              <th data-key="arr" class="num">ARR<span class="arrow">&#9662;</span></th>
+              <th data-key="premium_support">Premium<span class="arrow">&#9662;</span></th>
+              <th data-key="priority">Priority<span class="arrow">&#9662;</span></th>
+              <th data-key="tier">Tier<span class="arrow">&#9662;</span></th>
+              <th data-key="assignee">Assignee<span class="arrow">&#9662;</span></th>
+              <th data-key="days_open" class="num">Days Open<span class="arrow">&#9662;</span></th>
+              <th>Reviewed</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody id="ticketBody"></tbody>
+        </table>
+      </div>
+      </div>
+    </details>
+
+    <div id="trendSection">
+      <div class="section-head">
+        <h2 class="section-title">Payroll ES volume &mdash; created vs. resolved, trailing 24 months</h2>
+        <span class="section-note">Current month is partial</span>
+      </div>
+      <div class="panel" style="margin-top:12px;">
+        <div class="trend-legend">
+          <span><span class="dot" style="background:var(--accent)"></span>Created</span>
+          <span><span class="dot" style="background:var(--good)"></span>Resolved</span>
+        </div>
+        <div class="trend-svg-wrap" id="trendChart"></div>
+      </div>
+    </div>
+
+    <div class="breakdown-grid">
+      <div>
+        <div class="section-head"><h2 class="section-title">Priority mix &mdash; open tickets</h2></div>
+        <div class="panel" id="priorityChart" style="margin-top:12px;"></div>
+      </div>
+      <div>
+        <div class="section-head"><h2 class="section-title">Status mix &mdash; trailing 2 years</h2></div>
+        <div class="panel" id="statusChart" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <details class="panel" id="methodologyDetails">
+      <summary><span class="section-title">Methodology &amp; scope</span></summary>
+      <div class="method-body">
+        <div class="method-full">
+          <p class="method-lede">
+            This is a standalone, component-filtered slice of BQE's Jira <code>ES</code> (Escalations)
+            project &mdash; the same daily-refreshed pull and join that feeds the Escalation Bottleneck
+            dashboard, filtered down to tickets carrying the exact Jira component <b>Payroll</b>. It's
+            not linked to the Executive Dashboard or the Escalation Bottleneck dashboard, by design.
+          </p>
+        </div>
+        <div>
+          <h4>What counts as "Payroll"</h4>
+          <ul>
+            <li>A ticket's Jira <code>components</code> field (semicolon-joined, a ticket can carry several) must contain an <b>exact, case-insensitive match on "Payroll"</b> &mdash; not a substring or fuzzy text search of the summary.</li>
+            <li>Adjacent-but-different modules (<code>HR</code>, <code>HR Benefits</code>) are deliberately excluded &mdash; they're separate Jira components, not Payroll, even though they can look related.</li>
+            <li>Because this is a genuinely small slice of the ~17,000-ticket trailing-2-year ES population, it is completely normal for the Open count to be 0-3 on any given day &mdash; a low number here is not a data-quality problem.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Key thresholds &amp; definitions</h4>
+          <ul>
+            <li><b>Overdue</b>: Jira's own "next customer update due" date has passed while the ticket is still open. Most tickets don't have this field populated at all; a blank is "not applicable," not "not overdue."</li>
+            <li><b>High ARR</b>: account ARR &ge; $20,000, same segment boundary as the At-Risk and Escalation Bottleneck dashboards.</li>
+            <li><b>Tier</b> (L1/L2/L3/Manager/Other/Unassigned): assignee's role on BQE's Smartsheet Support Roster, same mapping the Escalation Bottleneck dashboard uses.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Reviewed &amp; notes</h4>
+          <ul>
+            <li>The Reviewed checkbox and note field are saved in this browser's <code>localStorage</code> only &mdash; per-viewer, not shared with anyone else who opens this link, and not written back to Jira.</li>
+            <li>State is keyed by the ticket's Jira key, so it survives the daily rebuild as long as you keep using the same browser.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Refresh</h4>
+          <ul>
+            <li>Rebuilt as part of the Escalation Bottleneck dashboard's own daily pipeline (Jira pull, tier lookup, Salesforce join) &mdash; no separate pull, so this data is exactly as fresh as that dashboard's.</li>
+            <li>The link stays the same after each refresh; the data underneath it updates in place.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+
+    <footer class="foot">BQE Software &middot; Internal &middot; Hosted board v2.0</footer>
+  </div>
+</div>
+
+<script>
+window.startPayrollEscalations = function (D) {
+  "use strict";
+
+  // OPEN_ROWS columns:
+  // [key, summary, priority, created, days_open, overdue(0/1), assignee_name,
+  //  assignee_email, tier, company, arr(number|null), premium_support(0/1),
+  //  high_arr(0/1), url, days_to_assign(number|null)]
+  var OPEN_ROWS = D.open || [];
+  // VOL90_ROWS columns (trailing-2-year Payroll-tagged population):
+  // [key, status_category, priority, resolution_days(number|null), company,
+  //  created(epoch ms|null), resolved(epoch ms|null), days_to_first_response(number|null), tier]
+  var VOL90_ROWS = D.vol90 || [];
+  var GENERATED_AT = D.generated_at ? new Date(D.generated_at).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) + " PT" : "unknown";
+  var JIRA_ISSUE_URL = "https://bqetrack.atlassian.net/browse/";
+
+  document.getElementById("genDate").textContent = GENERATED_AT;
+  document.getElementById("scopeCount").textContent = OPEN_ROWS.length.toLocaleString();
+
+  var OC = { key: 0, summary: 1, priority: 2, created: 3, days_open: 4, overdue: 5,
+    assignee_name: 6, assignee_email: 7, tier: 8, company: 9, arr: 10,
+    premium_support: 11, high_arr: 12, url: 13, days_to_assign: 14 };
+  var VC = { key: 0, status_category: 1, priority: 2, resolution_days: 3, company: 4,
+    created: 5, resolved: 6, days_to_first_response: 7, tier: 8 };
+
+  var TIER_ORDER = ["L1", "L2", "L3", "Manager", "Other / Non-Support", "Unassigned"];
+  var TIER_CLASS = { "L1": "tier-L1", "L2": "tier-L2", "L3": "tier-L3", "Manager": "tier-Manager",
+    "Other / Non-Support": "tier-Other", "Unassigned": "tier-Unassigned" };
+  var TIER_VAR = { "L1": "--seg-main", "L2": "--seg-premium", "L3": "--seg-low", "Manager": "--warning",
+    "Other / Non-Support": "--ink-3", "Unassigned": "--critical" };
+
+  function fmtMoney(n) {
+    if (n === null || n === undefined) return "—";
+    return "$" + Math.round(n).toLocaleString();
+  }
+  function fmtNum(n, d) {
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    return d ? n.toFixed(d) : Math.round(n).toLocaleString();
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function tierChipHtml(tier) {
+    var cls = TIER_CLASS[tier] || "tier-Other";
+    return '<span class="chip ' + cls + '">' + escapeHtml(tier || "Unassigned") + '</span>';
+  }
+
+  // ---- Reviewed + note, per-viewer localStorage only (same pattern as the
+  // Payroll Ticket Watchlist dashboard) - keyed by Jira key, stable across rebuilds.
+  var REVIEW_STORAGE_KEY = "payrollEscalationsDashboard.ticketReview.v1";
+  function loadReviewState() { try { return JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY)) || {}; } catch (e) { return {}; } }
+  function saveReviewState() { try { localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewState)); } catch (e) {} }
+  var reviewState = loadReviewState();
+  function getReview(id) { return reviewState[id] || { reviewed: false, note: "" }; }
+  function setReviewed(id, val) {
+    var r = getReview(id);
+    reviewState[id] = { reviewed: val, note: r.note, updatedAt: Date.now() };
+    saveReviewState();
+  }
+  function setNote(id, text) {
+    var r = getReview(id);
+    reviewState[id] = { reviewed: r.reviewed, note: text, updatedAt: Date.now() };
+    saveReviewState();
+  }
+  document.addEventListener("change", function (e) {
+    var cb = e.target.closest("[data-review-id]");
+    if (!cb) return;
+    setReviewed(cb.getAttribute("data-review-id"), cb.checked);
+    var item = cb.closest(".ticket-item"); if (item) item.classList.toggle("reviewed", cb.checked);
+    var row = cb.closest("tr"); if (row) row.classList.toggle("reviewed", cb.checked);
+    if (ticketState.unreviewedOnly) renderTicketTable();
+  });
+  document.addEventListener("input", function (e) {
+    var note = e.target.closest("[data-note-id]");
+    if (note) setNote(note.getAttribute("data-note-id"), note.value);
+  });
+
+  // ---- Suggestions ("Where to Focus") ----
+  var SUGGESTIONS_STORAGE_KEY = "payrollEscalationsDashboard.completedSuggestions.v1";
+  function loadCompletedSuggestions() {
+    try { return JSON.parse(localStorage.getItem(SUGGESTIONS_STORAGE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveCompletedSuggestions() {
+    try { localStorage.setItem(SUGGESTIONS_STORAGE_KEY, JSON.stringify(completedSuggestions)); } catch (e) {}
+  }
+  var completedSuggestions = loadCompletedSuggestions();
+  var suggestionsView = "outstanding";
+
+  function fmtSuggestionDate(ms) {
+    if (!ms) return "";
+    return new Date(ms).toISOString().split("T")[0];
+  }
+
+  function buildSuggestionCandidates() {
+    var candidates = [];
+    OPEN_ROWS.forEach(function (r) {
+      if (getReview(r[OC.key]).reviewed) return;
+      var priority = r[OC.priority];
+      var daysOpen = r[OC.days_open] || 0;
+      var premium = !!r[OC.premium_support];
+      var highArr = !!r[OC.high_arr];
+      var overdue = !!r[OC.overdue];
+      var priorityWeight = { P1: 40, P2: 25, P3: 10, P4: 0 }[priority] || 0;
+      var score = priorityWeight + Math.min(daysOpen, 90) * 1.5 + (premium ? 30 : 0) + (highArr ? 20 : 0) + (overdue ? 25 : 0);
+      var bits = [priority + ", " + fmtNum(daysOpen, 1) + "d open"];
+      if (premium) bits.push("Premium Support");
+      if (highArr) bits.push("High ARR");
+      if (overdue) bits.push("overdue");
+      var who = r[OC.assignee_name] || "Unassigned";
+      var ticketLink = '<a href="' + JIRA_ISSUE_URL + encodeURIComponent(r[OC.key]) + '" target="_blank" rel="noopener">' + escapeHtml(r[OC.key]) + '</a>';
+      candidates.push({
+        key: "ticket:" + r[OC.key],
+        score: score,
+        text: 'Review <b>' + ticketLink + '</b> (' + escapeHtml(r[OC.company]) + ') &mdash; assigned to <b>' + escapeHtml(who) + '</b>, ' + bits.join(", ") + "."
+      });
+    });
+    candidates.sort(function (a, b) { return b.score - a.score; });
+    return candidates;
+  }
+
+  function renderSuggestions() {
+    var el = document.getElementById("suggestionsPanel");
+    if (suggestionsView === "completed") {
+      var completedList = Object.keys(completedSuggestions).map(function (k) { return completedSuggestions[k]; })
+        .sort(function (a, b) { return b.completedAt - a.completedAt; });
+      document.getElementById("suggestionsCount").textContent = completedList.length.toLocaleString() + " completed";
+      if (!completedList.length) { el.innerHTML = '<div class="panel-empty">Nothing marked completed yet.</div>'; return; }
+      el.innerHTML = completedList.map(function (s) {
+        return '<div class="suggestion-item">' +
+          '<span class="suggestion-check done">&#10003;</span>' +
+          '<div class="suggestion-body"><div class="suggestion-text">' + s.text + '</div>' +
+            '<div class="suggestion-meta">Completed ' + fmtSuggestionDate(s.completedAt) + '</div></div>' +
+          '<button class="suggestion-restore" data-restore-key="' + escapeHtml(s.key) + '">Restore</button>' +
+          '</div>';
+      }).join("");
+    } else {
+      var all = buildSuggestionCandidates().filter(function (c) { return !completedSuggestions[c.key]; });
+      document.getElementById("suggestionsCount").textContent = all.length.toLocaleString() + " outstanding";
+      if (!all.length) { el.innerHTML = '<div class="panel-empty">Nothing outstanding right now &mdash; every open Payroll escalation is either reviewed or marked complete.</div>'; return; }
+      el.innerHTML = all.map(function (s) {
+        return '<div class="suggestion-item">' +
+          '<span class="suggestion-check" data-complete-key="' + escapeHtml(s.key) + '" data-complete-text="' + escapeHtml(s.text) + '"></span>' +
+          '<div class="suggestion-body"><div class="suggestion-text">' + s.text + '</div></div>' +
+          '</div>';
+      }).join("");
+    }
+  }
+
+  // ---- KPIs ----
+  function renderKPIs() {
+    var total = OPEN_ROWS.length;
+    var overdue = OPEN_ROWS.filter(function (r) { return !!r[OC.overdue]; });
+    var p1p2 = OPEN_ROWS.filter(function (r) { return r[OC.priority] === "P1" || r[OC.priority] === "P2"; });
+    var premium = OPEN_ROWS.filter(function (r) { return !!r[OC.premium_support]; });
+    var highArr = OPEN_ROWS.filter(function (r) { return !!r[OC.high_arr]; });
+    var assigned = OPEN_ROWS.filter(function (r) { return r[OC.days_to_assign] !== null; });
+    var neverAssigned = total - assigned.length;
+    var avgDaysOpen = total ? OPEN_ROWS.reduce(function (s, r) { return s + (r[OC.days_open] || 0); }, 0) / total : null;
+    var reviewedCount = OPEN_ROWS.filter(function (r) { return getReview(r[OC.key]).reviewed; }).length;
+
+    var resolved = VOL90_ROWS.filter(function (r) { return r[VC.resolution_days] !== null; });
+    var avgRes = resolved.length ? resolved.reduce(function (s, r) { return s + r[VC.resolution_days]; }, 0) / resolved.length : null;
+    var responded = VOL90_ROWS.filter(function (r) { return r[VC.days_to_first_response] !== null; });
+    var avgFirstResponse = responded.length ? responded.reduce(function (s, r) { return s + r[VC.days_to_first_response]; }, 0) / responded.length : null;
+
+    var tiles = [
+      { label: "Open now", value: total.toLocaleString(), sub: "current snapshot", action: "clear" },
+      { label: "Reviewed", value: reviewedCount + " / " + total, sub: "this browser only", action: "toggleUnreviewed", active: ticketState.unreviewedOnly },
+      { label: "Overdue", value: overdue.length.toLocaleString(), sub: "past next-update-due date", crit: overdue.length > 0, action: "toggleOverdue", active: ticketState.overdueOnly },
+      { label: "P1 + P2 open", value: p1p2.length.toLocaleString(), sub: "highest severity", action: "toggleP1P2", active: ticketState.p1p2Only },
+      { label: "Avg. days open", value: fmtNum(avgDaysOpen, 1) + "d", sub: total ? "across " + total + " open" : "no open tickets", action: "none" },
+      { label: "Never assigned", value: neverAssigned.toLocaleString(), sub: "of " + total.toLocaleString() + " open", action: "none" },
+      { label: "Premium Support open", value: premium.length.toLocaleString(), sub: "of " + total.toLocaleString() + " open", action: "none" },
+      { label: "High ARR open", value: highArr.length.toLocaleString(), sub: "ARR &ge; $20k", action: "none" },
+      { label: "Avg. resolution (2yr)", value: fmtNum(avgRes, 1) + "d", sub: resolved.length.toLocaleString() + " resolved &middot; click for trend", action: "scrollTrend" },
+      { label: "Avg. first response (2yr)", value: fmtNum(avgFirstResponse, 2) + "d", sub: responded.length.toLocaleString() + " responded", action: "none" }
+    ];
+    document.getElementById("kpiGrid").innerHTML = tiles.map(function (t) {
+      return '<button type="button" class="kpi' + (t.crit ? ' critical' : '') + (t.active ? ' active' : '') + '" data-kpi-action="' + t.action + '">' +
+        '<div class="kpi-label">' + t.label + '</div>' +
+        '<div class="kpi-value' + (t.crit ? ' crit' : '') + '">' + t.value + '</div>' +
+        '<div class="kpi-sub">' + t.sub + '</div></button>';
+    }).join("");
+  }
+
+  // ---- Tier / assignee breakdown (open tickets only) ----
+  var expandedTiers = {};
+  var expandedAssignees = {};
+
+  function tierStats() {
+    return TIER_ORDER.map(function (tier) {
+      var rows = OPEN_ROWS.filter(function (r) { return (r[OC.tier] || "Unassigned") === tier; });
+      var avgDays = rows.length ? rows.reduce(function (s, r) { return s + r[OC.days_open]; }, 0) / rows.length : 0;
+      return { tier: tier, count: rows.length, avgDays: avgDays, rows: rows };
+    }).filter(function (t) { return t.count > 0; });
+  }
+
+  function assigneeStats(rows) {
+    var groups = {};
+    rows.forEach(function (r) {
+      var name = r[OC.assignee_name] || "Unassigned";
+      if (!groups[name]) groups[name] = [];
+      groups[name].push(r);
+    });
+    var out = Object.keys(groups).map(function (name) {
+      var rs = groups[name];
+      var avgDays = rs.reduce(function (s, r) { return s + r[OC.days_open]; }, 0) / rs.length;
+      return { name: name, count: rs.length, avgDays: avgDays, rows: rs };
+    });
+    out.sort(function (a, b) { return b.count - a.count; });
+    return out;
+  }
+
+  function renderTicketItemList(rows) {
+    var sorted = rows.slice().sort(function (a, b) { return b[OC.days_open] - a[OC.days_open]; });
+    return sorted.map(function (r) {
+      var rv = getReview(r[OC.key]);
+      return '<div class="ticket-item' + (rv.reviewed ? ' reviewed' : '') + '">' +
+        '<div class="ticket-item-head">' +
+          '<a href="' + escapeHtml(r[OC.url]) + '" target="_blank" rel="noopener">' + escapeHtml(r[OC.key]) + '</a>' +
+          '<span class="ticket-item-days">' + fmtNum(r[OC.days_open], 1) + 'd open</span>' +
+        '</div>' +
+        '<div class="ticket-item-summary">' + escapeHtml(r[OC.summary]) + '</div>' +
+        '<div class="ticket-item-meta">' + escapeHtml(r[OC.company]) + ' &middot; ' + escapeHtml(r[OC.priority]) + '</div>' +
+        '<div class="ticket-item-review">' +
+          '<label class="review-toggle"><input type="checkbox" data-review-id="' + escapeHtml(r[OC.key]) + '"' + (rv.reviewed ? " checked" : "") + '> Reviewed</label>' +
+          '<input type="text" class="review-note-input" data-note-id="' + escapeHtml(r[OC.key]) + '" placeholder="Add a note&hellip;" value="' + escapeHtml(rv.note) + '">' +
+        '</div>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderAssigneeDrilldown(tier, rows) {
+    var stats = assigneeStats(rows);
+    var body = stats.map(function (s) {
+      var akey = tier + "::" + s.name;
+      var open = !!expandedAssignees[akey];
+      var mainRow = '<tr class="assignee-row clickable" data-toggle-assignee="' + escapeHtml(akey) + '">' +
+        '<td class="name"><span class="bar-chevron' + (open ? ' open' : '') + '" style="margin-right:6px;">&#9656;</span>' + escapeHtml(s.name) + '</td>' +
+        '<td class="num">' + s.count + '</td>' +
+        '<td class="num">' + fmtNum(s.avgDays, 1) + 'd</td></tr>';
+      var drillRow = open
+        ? '<tr class="assignee-drill-row"><td colspan="3"><div class="assignee-drilldown">' + renderTicketItemList(s.rows) + '</div></td></tr>'
+        : '';
+      return mainRow + drillRow;
+    }).join("");
+    return '<div class="tier-drilldown"><table class="assignee-table">' +
+      '<thead><tr><th>Assignee</th><th class="num">Open tickets</th><th class="num">Avg days open</th></tr></thead>' +
+      '<tbody>' + body + '</tbody></table></div>';
+  }
+
+  function renderTierChart() {
+    var stats = tierStats();
+    if (!stats.length) {
+      document.getElementById("tierChart").innerHTML = '<div class="empty-state">No open Payroll escalation tickets right now.</div>';
+      return;
+    }
+    var maxAvg = Math.max.apply(null, stats.map(function (s) { return s.avgDays; }).concat([1]));
+    var html = stats.map(function (s) {
+      var pct = Math.round((s.avgDays / maxAvg) * 100);
+      var open = !!expandedTiers[s.tier];
+      var row = '<div class="bar-row clickable" data-toggle-tier="' + escapeHtml(s.tier) + '">' +
+        '<div class="bar-label"><span class="bar-chevron' + (open ? ' open' : '') + '">&#9656;</span>' +
+        '<span class="swatch" style="background:var(' + TIER_VAR[s.tier] + ')"></span>' + escapeHtml(s.tier) + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background:var(' + TIER_VAR[s.tier] + ')"></div></div>' +
+        '<div class="bar-figs"><b>' + fmtNum(s.avgDays, 1) + 'd</b> avg &middot; ' + s.count + ' open</div>' +
+        '</div>';
+      var drill = open ? renderAssigneeDrilldown(s.tier, s.rows) : '';
+      return row + drill;
+    }).join("");
+    document.getElementById("tierChart").innerHTML = html;
+  }
+
+  // ---- Ticket table ----
+  var ticketState = { search: "", overdueOnly: false, p1p2Only: false, unreviewedOnly: false, sortKey: "days_open", sortDir: -1 };
+
+  function applyTicketFilters() {
+    var q = ticketState.search.trim().toLowerCase();
+    var rows = OPEN_ROWS.filter(function (r) {
+      if (ticketState.overdueOnly && !r[OC.overdue]) return false;
+      if (ticketState.p1p2Only && r[OC.priority] !== "P1" && r[OC.priority] !== "P2") return false;
+      if (ticketState.unreviewedOnly && getReview(r[OC.key]).reviewed) return false;
+      if (q) {
+        var hay = (r[OC.key] + " " + r[OC.summary] + " " + r[OC.company] + " " + (r[OC.assignee_name] || "")).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    var keyIdx = { key: OC.key, summary: OC.summary, company: OC.company, arr: OC.arr,
+      premium_support: OC.premium_support, priority: OC.priority, tier: OC.tier,
+      assignee: OC.assignee_name, days_open: OC.days_open };
+    var idx = keyIdx[ticketState.sortKey];
+    rows.sort(function (a, b) {
+      var av = a[idx], bv = b[idx];
+      if (typeof av === "string" || typeof bv === "string") {
+        var aBlank = av === null || av === undefined || av === "";
+        var bBlank = bv === null || bv === undefined || bv === "";
+        if (aBlank && bBlank) return 0;
+        if (aBlank) return 1;
+        if (bBlank) return -1;
+        return ticketState.sortDir * String(av).localeCompare(String(bv));
+      }
+      return ticketState.sortDir * (av - bv);
+    });
+    return rows;
+  }
+
+  function renderTicketTable() {
+    var rows = applyTicketFilters();
+    document.getElementById("tableCount").textContent = rows.length.toLocaleString() + " ticket" + (rows.length === 1 ? "" : "s");
+    var tbody = document.getElementById("ticketBody");
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="11"><div class="empty-state">' +
+        (OPEN_ROWS.length ? "No tickets match the current filters." : "No open Jira ES tickets are currently tagged component Payroll.") +
+        '</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(function (r) {
+      var chips = [];
+      if (r[OC.overdue]) chips.push('<span class="chip chip-overdue">Overdue</span>');
+      var isHighArr = !!r[OC.high_arr];
+      var isPremium = !!r[OC.premium_support];
+      var rv = getReview(r[OC.key]);
+      return '<tr' + (rv.reviewed ? ' class="reviewed"' : '') + '>' +
+        '<td class="ticket-key"><a href="' + escapeHtml(r[OC.url]) + '" target="_blank" rel="noopener">' + escapeHtml(r[OC.key]) + '</a></td>' +
+        '<td><span class="ticket-summary" title="' + escapeHtml(r[OC.summary]) + '">' + escapeHtml(r[OC.summary]) + '</span></td>' +
+        '<td><span class="company-cell" title="' + escapeHtml(r[OC.company]) + '">' + escapeHtml(r[OC.company]) + '</span>' +
+          (chips.length ? '<div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;">' + chips.join("") + '</div>' : '') + '</td>' +
+        '<td class="num arr-cell' + (isHighArr ? ' arr-high' : '') + '" title="' + (isHighArr ? 'High ARR (&ge; $20k)' : '') + '">' + fmtMoney(r[OC.arr]) + '</td>' +
+        '<td class="prem-cell ' + (isPremium ? 'prem-yes' : 'prem-no') + '">' + (isPremium ? "Yes" : "No") + '</td>' +
+        '<td>' + escapeHtml(r[OC.priority]) + '</td>' +
+        '<td>' + tierChipHtml(r[OC.tier]) + '</td>' +
+        '<td>' + escapeHtml(r[OC.assignee_name] || "Unassigned") + '</td>' +
+        '<td class="num">' + fmtNum(r[OC.days_open], 1) + 'd</td>' +
+        '<td><input type="checkbox" data-review-id="' + escapeHtml(r[OC.key]) + '"' + (rv.reviewed ? " checked" : "") + '></td>' +
+        '<td><input type="text" class="table-note-input" data-note-id="' + escapeHtml(r[OC.key]) + '" placeholder="Note&hellip;" value="' + escapeHtml(rv.note) + '"></td>' +
+        '</tr>';
+    }).join("");
+  }
+
+  // ---- Trend chart (SVG), monthly created/resolved, computed client-side
+  // from VOL90_ROWS - no separate trend CSV, this population is already
+  // component-filtered and covers the trailing 2 years.
+  function renderTrendChart() {
+    var el = document.getElementById("trendChart");
+    if (!VOL90_ROWS.length) { el.innerHTML = '<div class="empty-state">No trend data.</div>'; return; }
+    var months = {};
+    var now = new Date();
+    for (var i = 23; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      var key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      months[key] = { created: 0, resolved: 0 };
+    }
+    VOL90_ROWS.forEach(function (r) {
+      if (r[VC.created] !== null) {
+        var cd = new Date(r[VC.created]);
+        var ck = cd.getFullYear() + "-" + String(cd.getMonth() + 1).padStart(2, "0");
+        if (months[ck]) months[ck].created++;
+      }
+      if (r[VC.resolved] !== null) {
+        var rd = new Date(r[VC.resolved]);
+        var rk = rd.getFullYear() + "-" + String(rd.getMonth() + 1).padStart(2, "0");
+        if (months[rk]) months[rk].resolved++;
+      }
+    });
+    var rowsArr = Object.keys(months).sort().map(function (k) { return [k, months[k].created, months[k].resolved]; });
+
+    var W = 1080, H = 260, padL = 40, padR = 16, padT = 14, padB = 28;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var maxVal = 1;
+    rowsArr.forEach(function (r) { maxVal = Math.max(maxVal, r[1], r[2]); });
+    maxVal = Math.ceil(maxVal * 1.15) || 1;
+    var n = rowsArr.length;
+    var xStep = n > 1 ? plotW / (n - 1) : 0;
+
+    function x(i) { return padL + i * xStep; }
+    function y(v) { return padT + plotH - (v / maxVal) * plotH; }
+
+    var gridN = 4;
+    var gridLines = "", gridLabels = "";
+    for (var g = 0; g <= gridN; g++) {
+      var val = Math.round((maxVal / gridN) * g);
+      var gy = y(val);
+      gridLines += '<line class="trend-gridline" x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" />';
+      gridLabels += '<text class="trend-axis-label" x="' + (padL - 8) + '" y="' + (gy + 3) + '" text-anchor="end">' + val.toLocaleString() + '</text>';
+    }
+
+    function monthLabel(m) {
+      var parts = m.split("-");
+      var monthsN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      return monthsN[parseInt(parts[1], 10) - 1] + " &rsquo;" + parts[0].slice(2);
+    }
+    var xLabels = rowsArr.map(function (r, i) {
+      return (i % 2 === 0) ? '<text class="trend-axis-label" x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + monthLabel(r[0]) + '</text>' : "";
+    }).join("");
+
+    function path(field) {
+      return rowsArr.map(function (r, i) { return (i === 0 ? "M" : "L") + x(i) + "," + y(r[field]); }).join(" ");
+    }
+    function points(field, color) {
+      return rowsArr.map(function (r, i) {
+        return '<circle cx="' + x(i) + '" cy="' + y(r[field]) + '" r="3" fill="' + color + '"><title>' +
+          escapeHtml(r[0]) + ": " + r[field].toLocaleString() + '</title></circle>';
+      }).join("");
+    }
+
+    el.innerHTML = '<svg class="trend-svg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+      gridLines + gridLabels +
+      '<path d="' + path(1) + '" fill="none" stroke="var(--accent)" stroke-width="2.25" />' +
+      '<path d="' + path(2) + '" fill="none" stroke="var(--good)" stroke-width="2.25" />' +
+      points(1, "var(--accent)") + points(2, "var(--good)") +
+      xLabels +
+      '</svg>';
+  }
+
+  function renderPriorityChart() {
+    var order = ["P1", "P2", "P3", "P4"];
+    var total = OPEN_ROWS.length;
+    var stats = order.map(function (p) {
+      return { p: p, count: OPEN_ROWS.filter(function (r) { return r[OC.priority] === p; }).length };
+    }).filter(function (s) { return s.count > 0; });
+    var colors = { P1: "var(--critical)", P2: "var(--warning)", P3: "var(--accent)", P4: "var(--ink-3)" };
+    if (!stats.length) { document.getElementById("priorityChart").innerHTML = '<div class="empty-state">No open tickets.</div>'; return; }
+    var maxCount = Math.max.apply(null, stats.map(function (s) { return s.count; }).concat([1]));
+    document.getElementById("priorityChart").innerHTML = stats.map(function (s) {
+      var pct = Math.round((s.count / maxCount) * 100);
+      var share = total ? Math.round((s.count / total) * 100) : 0;
+      return '<div class="bar-row">' +
+        '<div class="bar-label"><span class="swatch" style="background:' + colors[s.p] + '"></span>' + s.p + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background:' + colors[s.p] + '"></div></div>' +
+        '<div class="bar-figs"><b>' + s.count + '</b> &middot; ' + share + '%</div>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderStatusChart() {
+    var counts = {};
+    VOL90_ROWS.forEach(function (r) {
+      var s = r[VC.status_category] || "Unknown";
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    var stats = Object.keys(counts).map(function (name) { return { name: name, count: counts[name] }; });
+    stats.sort(function (a, b) { return b.count - a.count; });
+    if (!stats.length) { document.getElementById("statusChart").innerHTML = '<div class="empty-state">No data.</div>'; return; }
+    var maxCount = Math.max.apply(null, stats.map(function (s) { return s.count; }).concat([1]));
+    document.getElementById("statusChart").innerHTML = stats.map(function (s) {
+      var pct = Math.round((s.count / maxCount) * 100);
+      return '<div class="bar-row">' +
+        '<div class="bar-label" title="' + escapeHtml(s.name) + '">' + escapeHtml(s.name) + '</div>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background:var(--accent)"></div></div>' +
+        '<div class="bar-figs"><b>' + s.count + '</b> tickets</div>' +
+        '</div>';
+    }).join("");
+  }
+
+  // ---- Wire up controls ----
+  document.getElementById("searchBox").addEventListener("input", function (e) {
+    ticketState.search = e.target.value; renderTicketTable();
+  });
+  document.getElementById("overdueToggle").addEventListener("click", function (e) {
+    ticketState.overdueOnly = !ticketState.overdueOnly;
+    e.target.setAttribute("aria-pressed", ticketState.overdueOnly);
+    renderTicketTable(); renderKPIs();
+  });
+  document.getElementById("p1p2Toggle").addEventListener("click", function (e) {
+    ticketState.p1p2Only = !ticketState.p1p2Only;
+    e.target.setAttribute("aria-pressed", ticketState.p1p2Only);
+    renderTicketTable(); renderKPIs();
+  });
+  document.getElementById("unreviewedToggle").addEventListener("click", function (e) {
+    ticketState.unreviewedOnly = !ticketState.unreviewedOnly;
+    e.target.setAttribute("aria-pressed", ticketState.unreviewedOnly);
+    renderTicketTable(); renderKPIs();
+  });
+
+  document.getElementById("kpiGrid").addEventListener("click", function (e) {
+    var tile = e.target.closest("[data-kpi-action]");
+    if (!tile) return;
+    var action = tile.getAttribute("data-kpi-action");
+    if (action === "none") return;
+    if (action === "scrollTrend") {
+      document.getElementById("trendSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (action === "clear") {
+      ticketState.search = ""; ticketState.overdueOnly = false; ticketState.p1p2Only = false; ticketState.unreviewedOnly = false;
+      document.getElementById("searchBox").value = "";
+      ["overdueToggle", "p1p2Toggle", "unreviewedToggle"].forEach(function (id) { document.getElementById(id).setAttribute("aria-pressed", "false"); });
+    } else if (action === "toggleOverdue") {
+      ticketState.overdueOnly = !ticketState.overdueOnly;
+      document.getElementById("overdueToggle").setAttribute("aria-pressed", ticketState.overdueOnly);
+    } else if (action === "toggleP1P2") {
+      ticketState.p1p2Only = !ticketState.p1p2Only;
+      document.getElementById("p1p2Toggle").setAttribute("aria-pressed", ticketState.p1p2Only);
+    } else if (action === "toggleUnreviewed") {
+      ticketState.unreviewedOnly = !ticketState.unreviewedOnly;
+      document.getElementById("unreviewedToggle").setAttribute("aria-pressed", ticketState.unreviewedOnly);
+    }
+    renderKPIs();
+    var sec = document.getElementById("ticketTableSection");
+    sec.open = true;
+    renderTicketTable();
+    sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  document.getElementById("suggestionsViewToggle").addEventListener("click", function (e) {
+    suggestionsView = suggestionsView === "outstanding" ? "completed" : "outstanding";
+    e.target.setAttribute("aria-pressed", suggestionsView === "completed");
+    e.target.textContent = suggestionsView === "completed" ? "Show outstanding" : "Show completed";
+    renderSuggestions();
+  });
+  document.getElementById("suggestionsPanel").addEventListener("click", function (e) {
+    var check = e.target.closest("[data-complete-key]");
+    if (check) {
+      var key = check.getAttribute("data-complete-key");
+      var text = check.getAttribute("data-complete-text");
+      completedSuggestions[key] = { key: key, text: text, completedAt: Date.now() };
+      saveCompletedSuggestions();
+      renderSuggestions();
+      return;
+    }
+    var restore = e.target.closest("[data-restore-key]");
+    if (restore) {
+      delete completedSuggestions[restore.getAttribute("data-restore-key")];
+      saveCompletedSuggestions();
+      renderSuggestions();
+    }
+  });
+
+  document.querySelectorAll("thead th[data-key]").forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (ticketState.sortKey === key) { ticketState.sortDir *= -1; } else { ticketState.sortKey = key; ticketState.sortDir = (key === "days_open") ? -1 : 1; }
+      document.querySelectorAll("thead th").forEach(function (h) { h.classList.remove("sorted"); });
+      th.classList.add("sorted");
+      renderTicketTable();
+    });
+  });
+
+  document.getElementById("tierChart").addEventListener("click", function (e) {
+    if (e.target.closest("a")) return;
+    if (e.target.closest("input")) return;
+    var assigneeHead = e.target.closest("[data-toggle-assignee]");
+    if (assigneeHead) {
+      var akey = assigneeHead.getAttribute("data-toggle-assignee");
+      if (expandedAssignees[akey]) { delete expandedAssignees[akey]; } else { expandedAssignees[akey] = true; }
+      renderTierChart();
+      return;
+    }
+    var head = e.target.closest("[data-toggle-tier]");
+    if (!head) return;
+    var key = head.getAttribute("data-toggle-tier");
+    if (expandedTiers[key]) { delete expandedTiers[key]; } else { expandedTiers[key] = true; }
+    renderTierChart();
+  });
+
+  renderSuggestions();
+  renderKPIs();
+  renderTierChart();
+  renderTicketTable();
+  renderTrendChart();
+  renderPriorityChart();
+  renderStatusChart();
+};
+</script>
+
+<script>
+(function () {
+  var started = false, loadedAt = 0, VIEWER = null, REFRESH_MS = 30 * 60 * 1000;
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function showSignin(msg) { el("board").hidden = true; el("topbar").hidden = true; el("signin").hidden = false; el("signinMsg").textContent = msg || ""; }
+  function renderViewers(people) {
+    el("viewers").innerHTML = people.map(function (p) { return '<span class="viewer-dot' + (p.me ? " me" : "") + '" title="' + esc(p.name + (p.me ? " (you)" : "")) + '">' + esc(p.initials) + "</span>"; }).join("");
+  }
+  // es-board rows -> the columns this page was built for.
+  function project(j) {
+    return {
+      generated_at: j.generated_at,
+      open: (j.open || []).map(function (r) { return [r[0], r[1], r[2], r[4], r[6], r[8], r[10], r[11], r[12], r[13], r[15], r[16], r[17], r[19], r[20]]; }),
+      vol90: (j.vol90 || []).map(function (r) { return [r[0], r[1], r[2], r[4], r[5], r[11], r[17], r[10], r[12]]; })
+    };
+  }
+  function load() {
+    return BQEBoard.api("es-board").then(function (j) {
+      loadedAt = Date.now();
+      if (started) { location.reload(); return; }
+      started = true; window.startPayrollEscalations(project(j));
+    }).catch(function (e) { if (!started) showSignin("Could not load the board (" + e.message + ")."); });
+  }
+  el("signInBtn").addEventListener("click", function () { el("signinMsg").textContent = ""; BQEBoard.signIn().catch(function (e) { showSignin(e.message); }); });
+  el("signOutBtn").addEventListener("click", function () { BQEBoard.signOut(); });
+  el("themeBtn").addEventListener("click", function () {
+    var cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = cur === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("payrollEscalations.theme", next); } catch (e) {}
+  });
+  try { var th = localStorage.getItem("payrollEscalations.theme"); if (th) document.documentElement.setAttribute("data-theme", th); } catch (e) {}
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && VIEWER && Date.now() - loadedAt > REFRESH_MS) load(); });
+  BQEBoard.start({
+    board: "payroll-escalations",
+    onSignIn: showSignin,
+    onReady: function (v) {
+      VIEWER = v; el("signin").hidden = true; el("board").hidden = false; el("topbar").hidden = false;
+      el("viewerName").innerHTML = "Viewing: <b>" + esc(v.name) + "</b>";
+      BQEBoard.presence(renderViewers);
+      load();
+    }
+  });
+})();
+</script>
+</div>
+</body>
+</html>
